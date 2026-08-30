@@ -8,17 +8,14 @@ st.set_page_config(page_title="種族値クイズ", layout="centered")
 def apply_custom_css():
     st.markdown("""
     <style>
-        /* 画面上部の余白設定 */
         .block-container {
             padding-top: 3rem !important;
             padding-bottom: 1rem !important;
             max-width: 600px !important;
         }
-        /* Streamlitの右上のメニュー（Deployボタンなど）を非表示にして画面を広く使う */
         header {
             visibility: hidden;
         }
-        /* ボタン同士の隙間は狭く保つ（選択肢同士が離れすぎないように） */
         div[data-testid="stVerticalBlock"] {
             gap: 0.3rem !important;
         }
@@ -72,8 +69,6 @@ def show_quiz():
     p = st.session_state.correct_pokemon
     
     st.markdown(f"<h3 style='margin-bottom: 0; padding-bottom: 0; margin-top: 0;'>問{st.session_state.q_num}. 誰の種族値？</h3>", unsafe_allow_html=True)
-    
-    # ★ 変更点1: 問題文と種族値の間の余白を広げる (margin-bottom を 1.5rem に)
     st.markdown("<hr style='margin: 0.5rem 0 1.5rem 0;'>", unsafe_allow_html=True)
 
     # --- 種族値のバー表示 ---
@@ -97,8 +92,11 @@ def show_quiz():
     
     st.markdown(html_bars, unsafe_allow_html=True)
     
-    # ★ 変更点2: 種族値と選択肢の間の余白を広げる (marginの上下を 1.5rem に)
-    st.markdown("<hr style='margin: 1.5rem 0 1.5rem 0;'>", unsafe_allow_html=True)
+    # --- 合計種族値の右詰め表示 ---
+    total_val = p['合計']
+    st.markdown(f"<div style='text-align: right; font-family: monospace; font-size: 0.9rem; margin-top: 6px; font-weight: bold;'>合計種族値：{total_val}</div>", unsafe_allow_html=True)
+    
+    st.markdown("<hr style='margin: 1.0rem 0 1.5rem 0;'>", unsafe_allow_html=True)
 
     # --- 選択肢と回答処理 ---
     if not st.session_state.answered:
@@ -110,7 +108,6 @@ def show_quiz():
                 st.session_state.selected_temp = choice
                 st.rerun()
         
-        # ★ 変更点3: 選択肢と決定ボタンの間の余白を広げる (margin-top を 1.5rem に)
         st.markdown("<div style='margin-top: 1.5rem;'></div>", unsafe_allow_html=True)
         is_disabled = (st.session_state.selected_temp is None)
         
@@ -126,10 +123,7 @@ def show_quiz():
             st.rerun()
 
     else:
-        # 回答後（リザルトへの遷移）
         correct_name = st.session_state.correct_pokemon['ポケモン']
-        
-        # 結果表示の際にも決定ボタンと同じ位置に少し空白を開ける
         st.markdown("<div style='margin-top: 1.5rem;'></div>", unsafe_allow_html=True)
         
         if st.session_state.is_correct:
