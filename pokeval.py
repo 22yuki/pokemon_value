@@ -2,23 +2,26 @@ import streamlit as st
 import pandas as pd
 import random
 
-# --- 0. ページ設定とカスタムCSS（余白の極小化） ---
+# --- 0. ページ設定とカスタムCSS ---
 st.set_page_config(page_title="種族値クイズ", layout="centered")
 
 def apply_custom_css():
     st.markdown("""
     <style>
-        /* 画面全体の上下パディングを最小化 */
+        /* 画面上部の余白を少し戻し、隠れないように調整（3rem） */
         .block-container {
-            padding-top: 1.5rem !important;
+            padding-top: 3rem !important;
             padding-bottom: 1rem !important;
-            max-width: 600px !important; /* PCで見ても間延びしないように制限 */
+            max-width: 600px !important;
         }
-        /* Streamlit特有の要素間の隙間（gap）を極限まで狭くする */
+        /* Streamlitの右上のメニュー（Deployボタンなど）を非表示にして画面を広く使う */
+        header {
+            visibility: hidden;
+        }
+        /* ボタン間の隙間を狭くする */
         div[data-testid="stVerticalBlock"] {
             gap: 0.3rem !important;
         }
-        /* ボタンの高さを少し抑える */
         button {
             min-height: 2.5rem !important;
         }
@@ -68,11 +71,11 @@ def show_title():
 def show_quiz():
     p = st.session_state.correct_pokemon
     
-    # st.subheaderの代わりにHTMLでマージンを無くした問題文
-    st.markdown(f"<div style='font-size: 1.2rem; font-weight: bold; margin-bottom: 0.2rem;'>問{st.session_state.q_num}. 誰の種族値？</div>", unsafe_allow_html=True)
-    st.markdown("<hr style='margin: 0.2rem 0 0.5rem 0;'>", unsafe_allow_html=True)
+    # h3タグを使うことで、ダークモード・ライトモードの文字色に自動適応させつつ、余白をなくす
+    st.markdown(f"<h3 style='margin-bottom: 0; padding-bottom: 0; margin-top: 0;'>問{st.session_state.q_num}. 誰の種族値？</h3>", unsafe_allow_html=True)
+    st.markdown("<hr style='margin: 0.5rem 0 0.5rem 0;'>", unsafe_allow_html=True)
 
-    # --- 種族値のバー表示 (高さと隙間をさらに圧縮) ---
+    # --- 種族値のバー表示 ---
     stats = [
         ("H", p['HP']), ("A", p['攻撃']), ("B", p['防御']),
         ("C", p['特攻']), ("D", p['特防']), ("S", p['素早'])
@@ -81,7 +84,6 @@ def show_quiz():
     html_bars = ""
     for label, val in stats:
         percent = min(val / 255.0 * 100, 100)
-        # margin-bottomを4pxに、バーの高さを12pxに縮小
         html_bars += f"""
         <div style="display: flex; align-items: center; margin-bottom: 4px;">
             <div style="width: 25px; font-weight: bold; font-family: monospace; text-align: left;">{label}</div>
@@ -97,8 +99,6 @@ def show_quiz():
 
     # --- 選択肢と回答処理 ---
     if not st.session_state.answered:
-        
-        # 4択ボタン (スマホで邪魔になるダミーカラムを排除)
         for choice in st.session_state.choices:
             is_selected = (st.session_state.selected_temp == choice)
             btn_type = "primary" if is_selected else "secondary"
@@ -107,7 +107,6 @@ def show_quiz():
                 st.session_state.selected_temp = choice
                 st.rerun()
         
-        # 決定ボタン (少し隙間を空けるためにHTMLタグを挿入)
         st.markdown("<div style='margin-top: 0.5rem;'></div>", unsafe_allow_html=True)
         is_disabled = (st.session_state.selected_temp is None)
         
