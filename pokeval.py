@@ -72,7 +72,7 @@ def show_quiz():
     
     for label, val in stats:
         # ラベル、数値、バーの3つのカラムに分割
-        col1, col2, col3 = st.columns([1, 1, 8])
+        col1, col2, col3 = st.columns([1, 1, 4])
         with col1:
             st.markdown(f"<div style='text-align: center; font-weight: bold; font-family: monospace;'>{label}</div>", unsafe_allow_html=True)
         with col2:
