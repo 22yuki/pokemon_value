@@ -8,7 +8,7 @@ st.set_page_config(page_title="種族値クイズ", layout="centered")
 def apply_custom_css():
     st.markdown("""
     <style>
-        /* 画面上部の余白を少し戻し、隠れないように調整（3rem） */
+        /* 画面上部の余白設定 */
         .block-container {
             padding-top: 3rem !important;
             padding-bottom: 1rem !important;
@@ -18,7 +18,7 @@ def apply_custom_css():
         header {
             visibility: hidden;
         }
-        /* ボタン間の隙間を狭くする */
+        /* ボタン同士の隙間は狭く保つ（選択肢同士が離れすぎないように） */
         div[data-testid="stVerticalBlock"] {
             gap: 0.3rem !important;
         }
@@ -71,9 +71,10 @@ def show_title():
 def show_quiz():
     p = st.session_state.correct_pokemon
     
-    # h3タグを使うことで、ダークモード・ライトモードの文字色に自動適応させつつ、余白をなくす
     st.markdown(f"<h3 style='margin-bottom: 0; padding-bottom: 0; margin-top: 0;'>問{st.session_state.q_num}. 誰の種族値？</h3>", unsafe_allow_html=True)
-    st.markdown("<hr style='margin: 0.5rem 0 0.5rem 0;'>", unsafe_allow_html=True)
+    
+    # ★ 変更点1: 問題文と種族値の間の余白を広げる (margin-bottom を 1.5rem に)
+    st.markdown("<hr style='margin: 0.5rem 0 1.5rem 0;'>", unsafe_allow_html=True)
 
     # --- 種族値のバー表示 ---
     stats = [
@@ -95,7 +96,9 @@ def show_quiz():
         """
     
     st.markdown(html_bars, unsafe_allow_html=True)
-    st.markdown("<hr style='margin: 0.5rem 0 0.5rem 0;'>", unsafe_allow_html=True)
+    
+    # ★ 変更点2: 種族値と選択肢の間の余白を広げる (marginの上下を 1.5rem に)
+    st.markdown("<hr style='margin: 1.5rem 0 1.5rem 0;'>", unsafe_allow_html=True)
 
     # --- 選択肢と回答処理 ---
     if not st.session_state.answered:
@@ -107,7 +110,8 @@ def show_quiz():
                 st.session_state.selected_temp = choice
                 st.rerun()
         
-        st.markdown("<div style='margin-top: 0.5rem;'></div>", unsafe_allow_html=True)
+        # ★ 変更点3: 選択肢と決定ボタンの間の余白を広げる (margin-top を 1.5rem に)
+        st.markdown("<div style='margin-top: 1.5rem;'></div>", unsafe_allow_html=True)
         is_disabled = (st.session_state.selected_temp is None)
         
         if st.button("決定", use_container_width=True, disabled=is_disabled):
@@ -122,8 +126,11 @@ def show_quiz():
             st.rerun()
 
     else:
-        # 回答後
+        # 回答後（リザルトへの遷移）
         correct_name = st.session_state.correct_pokemon['ポケモン']
+        
+        # 結果表示の際にも決定ボタンと同じ位置に少し空白を開ける
+        st.markdown("<div style='margin-top: 1.5rem;'></div>", unsafe_allow_html=True)
         
         if st.session_state.is_correct:
             st.success(f"正解！ {correct_name} です！")
