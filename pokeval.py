@@ -60,7 +60,7 @@ def show_quiz():
     st.subheader(f"問{st.session_state.q_num}. 次の種族値をもつポケモンはどれか。")
     st.write("---")
 
-    # --- 種族値のバー表示 (日本語を排除して H, A, B, C, D, S のみ) ---
+    # --- 種族値のバー表示 (HTML/CSSでスマホでも絶対に崩れないようにする) ---
     stats = [
         ("H", p['HP']),
         ("A", p['攻撃']),
@@ -70,32 +70,38 @@ def show_quiz():
         ("S", p['素早'])
     ]
     
+    html_bars = ""
     for label, val in stats:
-        # ラベル、数値、バーの3つのカラムに分割
-        col1, col2, col3 = st.columns([1, 1, 4])
-        with col1:
-            st.markdown(f"<div style='text-align: center; font-weight: bold; font-family: monospace;'>{label}</div>", unsafe_allow_html=True)
-        with col2:
-            st.markdown(f"<div style='text-align: right; font-family: monospace;'>{val}</div>", unsafe_allow_html=True)
-        with col3:
-            bar_val = min(val / 255.0, 1.0)
-            st.progress(bar_val)
+        # 最大255としてのパーセンテージを計算
+        percent = min(val / 255.0 * 100, 100)
+        
+        # Flexboxを使って「文字・数字・バー」を1行に強制固定するHTML
+        html_bars += f"""
+        <div style="display: flex; align-items: center; margin-bottom: 12px;">
+            <div style="width: 25px; font-weight: bold; font-family: monospace; text-align: left;">{label}</div>
+            <div style="width: 40px; text-align: right; font-family: monospace; margin-right: 15px;">{val}</div>
+            <div style="flex-grow: 1; background-color: rgba(128, 128, 128, 0.2); border-radius: 8px; height: 16px; overflow: hidden;">
+                <div style="width: {percent}%; background-color: #ff4b4b; height: 100%; border-radius: 8px;"></div>
+            </div>
+        </div>
+        """
+    
+    # 生成したHTMLを一括で表示
+    st.markdown(html_bars, unsafe_allow_html=True)
             
     st.write("---")
 
     # --- 選択肢と回答処理 ---
     if not st.session_state.answered:
-        # 回答前（label_visibility="collapsed" で「選択肢:」という文字を隠してスッキリさせます）
         selected = st.radio("選択肢", st.session_state.choices, label_visibility="collapsed")
         
-        # 決定ボタンを右詰めで配置
+        # ボタン部分はスマホだと自動で全幅（押しやすいサイズ）になります
         col1, col2, col3 = st.columns([6, 2, 2])
         with col3:
             if st.button("決定", use_container_width=True):
                 st.session_state.selected = selected
                 st.session_state.answered = True
                 
-                # 正誤判定
                 if selected == st.session_state.correct_pokemon['ポケモン']:
                     st.session_state.is_correct = True
                     st.session_state.score += 1
@@ -118,7 +124,6 @@ def show_quiz():
             st.error(f"残念！正解は {correct_name} でした...")
             col1, col2, col3 = st.columns([6, 2, 2])
             with col3:
-                # 不正解の場合はリザルト画面へ遷移
                 if st.button("結果を見る", use_container_width=True):
                     st.session_state.page = 'result'
                     st.rerun()
