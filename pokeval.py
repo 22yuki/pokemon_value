@@ -5,75 +5,79 @@ import random
 # --- 1. データの読み込み ---
 @st.cache_data
 def load_data():
-    # CSVの読み込み（実際のファイル名に合わせてください）
-    # 例: No.,ポケモン,HP,攻撃,防御,特攻,特防,素早,合計
     df = pd.read_csv("pokemon.csv")
     return df
 
-# --- 2. 状態（セッション）の初期化 ---
-def init_question(df):
-    # 正解のポケモンをランダムに1匹選ぶ
+# --- 2. 状態の初期化と管理 ---
+def init_game():
+    """ゲーム開始時の初期化"""
+    st.session_state.score = 0
+    st.session_state.q_num = 1
+    st.session_state.page = 'quiz'
+    set_new_question()
+
+def set_new_question():
+    """新しい問題をセットする"""
+    df = st.session_state.df
     correct_idx = random.randint(0, len(df) - 1)
     correct_pokemon = df.iloc[correct_idx]
     
-    # 不正解のポケモンをランダムに3匹選ぶ
     wrong_indices = random.sample(
         [i for i in range(len(df)) if i != correct_idx], 3
     )
     wrong_pokemon_names = df.iloc[wrong_indices]['ポケモン'].tolist()
     
-    # 選択肢をまとめてシャッフルする
     choices = wrong_pokemon_names + [correct_pokemon['ポケモン']]
     random.shuffle(choices)
     
-    # セッションステートに保存
     st.session_state.correct_pokemon = correct_pokemon
     st.session_state.choices = choices
     st.session_state.answered = False
+    st.session_state.is_correct = False
+
+# --- 3. 各画面の描画関数 ---
+
+def show_title():
+    """タイトル画面"""
+    st.write("") # 上部の余白
+    st.write("")
+    st.markdown("<h1 style='text-align: center;'>種族値クイズ</h1>", unsafe_allow_html=True)
+    st.write("")
+    st.write("")
     
-    if 'q_num' not in st.session_state:
-        st.session_state.q_num = 1
-    if 'score' not in st.session_state:
-        st.session_state.score = 0
+    # 中央にボタンを配置するためにカラムで挟む
+    col1, col2, col3 = st.columns([3, 4, 3])
+    with col2:
+        # use_container_width=True で枠いっぱいの四角いボタンになります
+        if st.button("はじめる", use_container_width=True):
+            init_game()
+            st.rerun()
 
-# --- 3. メイン処理 ---
-def main():
-    st.title("ポケモン種族値クイズ")
-    
-    try:
-        df = load_data()
-    except FileNotFoundError:
-        st.error("pokemon.csv が見つかりません。同じディレクトリに配置してください。")
-        return
-
-    # 初回起動時に問題をセット
-    if 'correct_pokemon' not in st.session_state:
-        init_question(df)
-
+def show_quiz():
+    """クイズ画面"""
     p = st.session_state.correct_pokemon
     
-    # 問題文
     st.subheader(f"問{st.session_state.q_num}. 次の種族値をもつポケモンはどれか。")
-    st.write(f"現在のスコア: {st.session_state.score} / {st.session_state.q_num - 1}")
+    st.write("---")
 
-    # --- 種族値のバー表示 ---
-    # Max255として0.0〜1.0の割合に変換してプログレスバーで表現します
+    # --- 種族値のバー表示 (日本語を排除して H, A, B, C, D, S のみ) ---
     stats = [
-        ("H (HP)", p['HP']),
-        ("A (攻撃)", p['攻撃']),
-        ("B (防御)", p['防御']),
-        ("C (特攻)", p['特攻']),
-        ("D (特防)", p['特防']),
-        ("S (素早)", p['素早'])
+        ("H", p['HP']),
+        ("A", p['攻撃']),
+        ("B", p['防御']),
+        ("C", p['特攻']),
+        ("D", p['特防']),
+        ("S", p['素早'])
     ]
     
     for label, val in stats:
-        col1, col2 = st.columns([2, 8])
+        # ラベル、数値、バーの3つのカラムに分割
+        col1, col2, col3 = st.columns([1, 1, 8])
         with col1:
-            # 右詰めで数値を表示
-            st.markdown(f"<div style='text-align: right;'><b>{label} : {val}</b></div>", unsafe_allow_html=True)
+            st.markdown(f"<div style='text-align: center; font-weight: bold; font-family: monospace;'>{label}</div>", unsafe_allow_html=True)
         with col2:
-            # 255を超えないように上限をクリップ
+            st.markdown(f"<div style='text-align: right; font-family: monospace;'>{val}</div>", unsafe_allow_html=True)
+        with col3:
             bar_val = min(val / 255.0, 1.0)
             st.progress(bar_val)
             
@@ -81,39 +85,82 @@ def main():
 
     # --- 選択肢と回答処理 ---
     if not st.session_state.answered:
-        # 回答前
-        selected = st.radio("選択肢:", st.session_state.choices)
+        # 回答前（label_visibility="collapsed" で「選択肢:」という文字を隠してスッキリさせます）
+        selected = st.radio("選択肢", st.session_state.choices, label_visibility="collapsed")
         
-        # 右詰めの決定ボタンを配置するためにカラムを分割
+        # 決定ボタンを右詰めで配置
         col1, col2, col3 = st.columns([6, 2, 2])
         with col3:
             if st.button("決定", use_container_width=True):
                 st.session_state.selected = selected
                 st.session_state.answered = True
-                st.rerun() # 画面を更新して結果を表示
+                
+                # 正誤判定
+                if selected == st.session_state.correct_pokemon['ポケモン']:
+                    st.session_state.is_correct = True
+                    st.session_state.score += 1
+                else:
+                    st.session_state.is_correct = False
+                st.rerun()
     else:
-        # 回答後（結果発表）
-        selected = st.session_state.selected
+        # 回答後
         correct_name = st.session_state.correct_pokemon['ポケモン']
         
-        if selected == correct_name:
+        if st.session_state.is_correct:
             st.success(f"正解！ {correct_name} です！")
-            # 重複加算を防ぐためのフラグ管理（シンプルに1回だけ加算する設計）
-            if 'score_added' not in st.session_state or not st.session_state.score_added:
-                st.session_state.score += 1
-                st.session_state.score_added = True
+            col1, col2, col3 = st.columns([6, 2, 2])
+            with col3:
+                if st.button("次の問題へ", use_container_width=True):
+                    st.session_state.q_num += 1
+                    set_new_question()
+                    st.rerun()
         else:
-            st.error(f"残念！正解は {correct_name} でした。")
-            st.session_state.score_added = True
-            
-        # 次の問題へ進むボタン（右詰め）
-        col1, col2, col3 = st.columns([6, 2, 2])
-        with col3:
-            if st.button("次の問題へ", use_container_width=True):
-                st.session_state.q_num += 1
-                st.session_state.score_added = False
-                init_question(df)
-                st.rerun()
+            st.error(f"残念！正解は {correct_name} でした...")
+            col1, col2, col3 = st.columns([6, 2, 2])
+            with col3:
+                # 不正解の場合はリザルト画面へ遷移
+                if st.button("結果を見る", use_container_width=True):
+                    st.session_state.page = 'result'
+                    st.rerun()
+
+def show_result():
+    """リザルト画面"""
+    st.write("")
+    st.markdown("<h2 style='text-align: center;'>連続正解記録</h2>", unsafe_allow_html=True)
+    st.markdown(f"<h1 style='text-align: center; color: #ff4b4b; font-size: 4rem;'>{st.session_state.score} 問</h1>", unsafe_allow_html=True)
+    st.write("")
+    st.write("")
+    
+    # 中央にボタンを配置
+    col1, col2, col3 = st.columns([3, 4, 3])
+    with col2:
+        if st.button("リトライ", use_container_width=True):
+            st.session_state.page = 'title'
+            st.rerun()
+
+
+# --- 4. メイン処理（画面ルーティング） ---
+def main():
+    # データのロード（初回のみ）
+    if 'df' not in st.session_state:
+        try:
+            st.session_state.df = load_data()
+        except FileNotFoundError:
+            st.error("pokemon.csv が見つかりません。同じディレクトリに配置してください。")
+            return
+
+    # 現在のページ状態を管理（デフォルトはタイトル）
+    if 'page' not in st.session_state:
+        st.session_state.page = 'title'
+
+    # pageの状態に合わせて表示する関数を切り替える
+    if st.session_state.page == 'title':
+        show_title()
+    elif st.session_state.page == 'quiz':
+        show_quiz()
+    elif st.session_state.page == 'result':
+        show_result()
+
 
 if __name__ == "__main__":
     main()
