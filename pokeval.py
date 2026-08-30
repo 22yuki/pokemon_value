@@ -34,6 +34,7 @@ def set_new_question():
     st.session_state.choices = choices
     st.session_state.answered = False
     st.session_state.is_correct = False
+    st.session_state.selected_temp = None # ← 選択中の一時保存用
 
 # --- 3. 各画面の描画関数 ---
 
@@ -48,7 +49,6 @@ def show_title():
     # 中央にボタンを配置するためにカラムで挟む
     col1, col2, col3 = st.columns([3, 4, 3])
     with col2:
-        # use_container_width=True で枠いっぱいの四角いボタンになります
         if st.button("はじめる", use_container_width=True):
             init_game()
             st.rerun()
@@ -57,10 +57,10 @@ def show_quiz():
     """クイズ画面"""
     p = st.session_state.correct_pokemon
     
-    st.subheader(f"問{st.session_state.q_num}. 次の種族値をもつポケモンはどれか。")
+    st.subheader(f"問{st.session_state.q_num}. 誰の種族値？")
     st.write("---")
 
-    # --- 種族値のバー表示 (HTML/CSSでスマホでも絶対に崩れないようにする) ---
+    # --- 種族値のバー表示 (HTML/CSS) ---
     stats = [
         ("H", p['HP']),
         ("A", p['攻撃']),
@@ -72,10 +72,7 @@ def show_quiz():
     
     html_bars = ""
     for label, val in stats:
-        # 最大255としてのパーセンテージを計算
         percent = min(val / 255.0 * 100, 100)
-        
-        # Flexboxを使って「文字・数字・バー」を1行に強制固定するHTML
         html_bars += f"""
         <div style="display: flex; align-items: center; margin-bottom: 12px;">
             <div style="width: 25px; font-weight: bold; font-family: monospace; text-align: left;">{label}</div>
@@ -86,28 +83,47 @@ def show_quiz():
         </div>
         """
     
-    # 生成したHTMLを一括で表示
     st.markdown(html_bars, unsafe_allow_html=True)
-            
     st.write("---")
 
     # --- 選択肢と回答処理 ---
     if not st.session_state.answered:
-        selected = st.radio("選択肢", st.session_state.choices, label_visibility="collapsed")
         
-        # ボタン部分はスマホだと自動で全幅（押しやすいサイズ）になります
+        st.write("") # 少し余白
+        
+        # 画面中央に配置するため、左右にダミーカラムを置く
+        col_left, col_center, col_right = st.columns([1, 4, 1])
+        
+        with col_center:
+            for choice in st.session_state.choices:
+                # 現在選択されているかどうかでボタンのタイプを変える
+                is_selected = (st.session_state.selected_temp == choice)
+                # primaryにすると色が濃く（テーマカラーに）なる
+                btn_type = "primary" if is_selected else "secondary"
+                
+                if st.button(choice, use_container_width=True, type=btn_type):
+                    st.session_state.selected_temp = choice
+                    st.rerun() # 選択状態を反映させるために再描画
+        
+        st.write("") # 少し余白
+        
+        # 決定ボタンを右詰めで配置
         col1, col2, col3 = st.columns([6, 2, 2])
         with col3:
-            if st.button("決定", use_container_width=True):
-                st.session_state.selected = selected
+            # 選択されていない場合は決定ボタンを無効化（押せなくする）
+            is_disabled = (st.session_state.selected_temp is None)
+            
+            if st.button("決定", use_container_width=True, disabled=is_disabled):
+                st.session_state.selected = st.session_state.selected_temp
                 st.session_state.answered = True
                 
-                if selected == st.session_state.correct_pokemon['ポケモン']:
+                if st.session_state.selected == st.session_state.correct_pokemon['ポケモン']:
                     st.session_state.is_correct = True
                     st.session_state.score += 1
                 else:
                     st.session_state.is_correct = False
                 st.rerun()
+
     else:
         # 回答後
         correct_name = st.session_state.correct_pokemon['ポケモン']
@@ -143,10 +159,8 @@ def show_result():
             st.session_state.page = 'title'
             st.rerun()
 
-
 # --- 4. メイン処理（画面ルーティング） ---
 def main():
-    # データのロード（初回のみ）
     if 'df' not in st.session_state:
         try:
             st.session_state.df = load_data()
@@ -154,18 +168,15 @@ def main():
             st.error("pokemon.csv が見つかりません。同じディレクトリに配置してください。")
             return
 
-    # 現在のページ状態を管理（デフォルトはタイトル）
     if 'page' not in st.session_state:
         st.session_state.page = 'title'
 
-    # pageの状態に合わせて表示する関数を切り替える
     if st.session_state.page == 'title':
         show_title()
     elif st.session_state.page == 'quiz':
         show_quiz()
     elif st.session_state.page == 'result':
         show_result()
-
 
 if __name__ == "__main__":
     main()
