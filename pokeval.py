@@ -96,7 +96,8 @@ def show_mode_select():
     """画面2: クイズモード選択画面"""
     st.markdown("<h1 style='text-align: center; margin-top: 1.5rem; margin-bottom: 1.5rem;'>種族値クイズ</h1>", unsafe_allow_html=True)
     
-    st.markdown("<p style='font-weight: bold; margin-bottom: 0.3rem;'>【チャンピオンズ内定のみ】</p>", unsafe_allow_html=True)
+    # 見出し下のマージンを 0.8rem に調整
+    st.markdown("<p style='font-weight: bold; margin-bottom: 0.8rem;'>【チャンピオンズ内定のみ】</p>", unsafe_allow_html=True)
     if st.button("20問（チャンピオンズ内定のみ）", use_container_width=True, type="primary"):
         init_game(mode="20_questions", pool="cha")
         st.rerun()
@@ -105,9 +106,10 @@ def show_mode_select():
         init_game(mode="endless", pool="cha")
         st.rerun()
 
-    st.markdown("<div style='margin-top: 1.2rem;'></div>", unsafe_allow_html=True)
+    st.markdown("<div style='margin-top: 1.5rem;'></div>", unsafe_allow_html=True)
 
-    st.markdown("<p style='font-weight: bold; margin-bottom: 0.3rem;'>【すべてのポケモン】</p>", unsafe_allow_html=True)
+    # 見出し下のマージンを 0.8rem に調整
+    st.markdown("<p style='font-weight: bold; margin-bottom: 0.8rem;'>【すべてのポケモン】</p>", unsafe_allow_html=True)
     if st.button("20問（すべてのポケモン）", use_container_width=True, type="primary"):
         init_game(mode="20_questions", pool="all")
         st.rerun()
@@ -156,7 +158,7 @@ def show_quiz():
     
     st.markdown(html_bars, unsafe_allow_html=True)
     
-    # CSVに「合計」が含まれているため、それを直接表示
+    # CSVの「合計」を表示
     total_val = p['合計']
     st.markdown(f"<div style='text-align: right; font-family: monospace; font-size: 0.9rem; margin-top: 6px; font-weight: bold;'>合計種族値：{total_val}</div>", unsafe_allow_html=True)
     
@@ -257,7 +259,7 @@ def main():
             df_cha, df_all = load_data()
             st.session_state.df_cha = df_cha
             st.session_state.df_all = df_all
-        except FileNotFoundError as e:
+        except FileNotFoundError:
             st.error("CSVファイルが見つかりません。『pokelist_cha.csv』と『pokelist_all.csv』が同じディレクトリにあるか確認してください。")
             return
 
