@@ -28,19 +28,28 @@ def apply_custom_css():
 # --- 1. データの読み込み ---
 @st.cache_data
 def load_data():
-    df = pd.read_csv("pokemon.csv")
-    return df
+    df_cha = pd.read_csv("pokelist_cha.csv")
+    df_all = pd.read_csv("pokelist_all.csv")
+    return df_cha, df_all
 
 # --- 2. 状態の初期化と管理 ---
-def init_game(mode):
-    st.session_state.mode = mode
+def init_game(mode, pool):
+    st.session_state.mode = mode        # "20_questions" または "endless"
+    st.session_state.pool = pool        # "cha" または "all"
+    
+    # 対象のデータフレームを選択
+    if pool == "cha":
+        st.session_state.current_df = st.session_state.df_cha
+    else:
+        st.session_state.current_df = st.session_state.df_all
+
     st.session_state.score = 0
     st.session_state.q_num = 1
     st.session_state.page = 'quiz'
     set_new_question()
 
 def set_new_question():
-    df = st.session_state.df
+    df = st.session_state.current_df
     correct_idx = random.randint(0, len(df) - 1)
     correct_pokemon = df.iloc[correct_idx]
     
@@ -48,9 +57,9 @@ def set_new_question():
     wrong_indices = random.sample(
         [i for i in range(len(df)) if i != correct_idx], 3
     )
-    wrong_pokemon_names = df.iloc[wrong_indices]['ポケモン名'].tolist()
+    wrong_pokemon_names = df.iloc[wrong_indices]['ポケモン'].tolist()
     
-    choices = wrong_pokemon_names + [correct_pokemon['ポケモン名']]
+    choices = wrong_pokemon_names + [correct_pokemon['ポケモン']]
     random.shuffle(choices)
     
     st.session_state.correct_pokemon = correct_pokemon
@@ -81,24 +90,34 @@ def show_title():
     st.markdown("<div style='margin-top: 1.0rem;'></div>", unsafe_allow_html=True)
     
     if st.button("弱点クイズ (Coming Soon)", use_container_width=True):
-        show_coming_soon() # ウィンドウを表示
+        show_coming_soon()
 
 def show_mode_select():
     """画面2: クイズモード選択画面"""
-    st.markdown("<h1 style='text-align: center; margin-top: 2rem; margin-bottom: 2rem;'>種族値クイズ</h1>", unsafe_allow_html=True)
+    st.markdown("<h1 style='text-align: center; margin-top: 1.5rem; margin-bottom: 1.5rem;'>種族値クイズ</h1>", unsafe_allow_html=True)
     
-    if st.button("20問モード", use_container_width=True, type="primary"):
-        init_game(mode="20_questions")
+    st.markdown("<p style='font-weight: bold; margin-bottom: 0.3rem;'>【チャンピオンズ内定のみ】</p>", unsafe_allow_html=True)
+    if st.button("20問（チャンピオンズ内定のみ）", use_container_width=True, type="primary"):
+        init_game(mode="20_questions", pool="cha")
         st.rerun()
         
-    st.markdown("<div style='margin-top: 0.5rem;'></div>", unsafe_allow_html=True)
-    
-    if st.button("エンドレス (間違えたら終了)", use_container_width=True, type="primary"):
-        init_game(mode="endless")
+    if st.button("エンドレス（チャンピオンズ内定のみ）", use_container_width=True):
+        init_game(mode="endless", pool="cha")
+        st.rerun()
+
+    st.markdown("<div style='margin-top: 1.2rem;'></div>", unsafe_allow_html=True)
+
+    st.markdown("<p style='font-weight: bold; margin-bottom: 0.3rem;'>【すべてのポケモン】</p>", unsafe_allow_html=True)
+    if st.button("20問（すべてのポケモン）", use_container_width=True, type="primary"):
+        init_game(mode="20_questions", pool="all")
         st.rerun()
         
-    # ボタン1つ分以上の大きな空白をあける
-    st.markdown("<div style='margin-top: 4rem;'></div>", unsafe_allow_html=True)
+    if st.button("エンドレス（すべてのポケモン）", use_container_width=True):
+        init_game(mode="endless", pool="all")
+        st.rerun()
+        
+    # 空白をあけて配置
+    st.markdown("<div style='margin-top: 2.5rem;'></div>", unsafe_allow_html=True)
     
     if st.button("タイトルに戻る", use_container_width=True, key="back_to_title_mode"):
         st.session_state.page = 'title'
@@ -108,17 +127,18 @@ def show_quiz():
     """画面3: クイズ画面"""
     p = st.session_state.correct_pokemon
     
-    # 画面の左上に小さく現在のモードを表示
-    mode_text = "20問モード" if st.session_state.mode == "20_questions" else "エンドレスモード"
-    st.markdown(f"<div style='font-size: 0.85rem; color: gray; margin-bottom: 0.5rem;'>{mode_text}</div>", unsafe_allow_html=True)
+    # モードと対象範囲の表示テキスト
+    mode_text = "20問" if st.session_state.mode == "20_questions" else "エンドレス"
+    pool_text = "チャンピオンズ内定" if st.session_state.pool == "cha" else "全ポケモン"
+    st.markdown(f"<div style='font-size: 0.85rem; color: gray; margin-bottom: 0.5rem;'>{mode_text}（{pool_text}）</div>", unsafe_allow_html=True)
     
     st.markdown(f"<h3 style='margin-bottom: 0; padding-bottom: 0; margin-top: 0;'>問{st.session_state.q_num}. 誰の種族値？</h3>", unsafe_allow_html=True)
     st.markdown("<hr style='margin: 0.5rem 0 1.5rem 0;'>", unsafe_allow_html=True)
 
-    # --- 新しいカラム名 (H, A, B, C, D, S) に対応 ---
+    # --- CSVの日本語列名に対応 ---
     stats = [
-        ("H", p['H']), ("A", p['A']), ("B", p['B']),
-        ("C", p['C']), ("D", p['D']), ("S", p['S'])
+        ("H", p['HP']), ("A", p['攻撃']), ("B", p['防御']),
+        ("C", p['特攻']), ("D", p['特防']), ("S", p['素早'])
     ]
     
     html_bars = ""
@@ -136,8 +156,8 @@ def show_quiz():
     
     st.markdown(html_bars, unsafe_allow_html=True)
     
-    # CSVから消えた「合計種族値」を自動計算して表示
-    total_val = p['H'] + p['A'] + p['B'] + p['C'] + p['D'] + p['S']
+    # CSVに「合計」が含まれているため、それを直接表示
+    total_val = p['合計']
     st.markdown(f"<div style='text-align: right; font-family: monospace; font-size: 0.9rem; margin-top: 6px; font-weight: bold;'>合計種族値：{total_val}</div>", unsafe_allow_html=True)
     
     st.markdown("<hr style='margin: 1.0rem 0 1.5rem 0;'>", unsafe_allow_html=True)
@@ -160,7 +180,7 @@ def show_quiz():
             st.session_state.answered = True
             
             # 正誤判定
-            if st.session_state.selected == p['ポケモン名']:
+            if st.session_state.selected == p['ポケモン']:
                 st.session_state.is_correct = True
                 st.session_state.score += 1
             else:
@@ -169,7 +189,7 @@ def show_quiz():
 
     else:
         # 回答後
-        correct_name = p['ポケモン名']
+        correct_name = p['ポケモン']
         st.markdown("<div style='margin-top: 1.5rem;'></div>", unsafe_allow_html=True)
         
         if st.session_state.is_correct:
@@ -179,24 +199,21 @@ def show_quiz():
             
         # モードによる分岐ロジック
         if st.session_state.mode == "endless" and not st.session_state.is_correct:
-            # エンドレスモードで間違えた場合は終了
             if st.button("結果を見る", use_container_width=True, type="primary"):
                 st.session_state.page = 'result'
                 st.rerun()
         else:
-            # 20問モードで20問終わった場合
             if st.session_state.mode == "20_questions" and st.session_state.q_num >= 20:
                 if st.button("結果を見る", use_container_width=True, type="primary"):
                     st.session_state.page = 'result'
                     st.rerun()
             else:
-                # 続く場合
                 if st.button("次の問題へ", use_container_width=True, type="primary"):
                     st.session_state.q_num += 1
                     set_new_question()
                     st.rerun()
 
-    # --- クイズ画面での「タイトルに戻る」ボタン（常に1行開けて最下部に表示） ---
+    # --- 常に1行開けて最下部に表示する「タイトルに戻る」ボタン ---
     st.markdown("<div style='margin-top: 1.5rem;'></div>", unsafe_allow_html=True)
     if st.button("タイトルに戻る", use_container_width=True, key="back_to_title_quiz"):
         st.session_state.page = 'title'
@@ -221,7 +238,7 @@ def show_result():
 
     # リトライとタイトルへ戻るボタン
     if st.button("もう一度遊ぶ", use_container_width=True, type="primary"):
-        init_game(st.session_state.mode) # 現在のモードを引き継いでリトライ
+        init_game(st.session_state.mode, st.session_state.pool)
         st.rerun()
         
     st.markdown("<div style='margin-top: 0.5rem;'></div>", unsafe_allow_html=True)
@@ -235,17 +252,18 @@ def show_result():
 def main():
     apply_custom_css()
 
-    if 'df' not in st.session_state:
+    if 'df_cha' not in st.session_state or 'df_all' not in st.session_state:
         try:
-            st.session_state.df = load_data()
-        except FileNotFoundError:
-            st.error("pokemon.csv が見つかりません。同じディレクトリに配置してください。")
+            df_cha, df_all = load_data()
+            st.session_state.df_cha = df_cha
+            st.session_state.df_all = df_all
+        except FileNotFoundError as e:
+            st.error("CSVファイルが見つかりません。『pokelist_cha.csv』と『pokelist_all.csv』が同じディレクトリにあるか確認してください。")
             return
 
     if 'page' not in st.session_state:
         st.session_state.page = 'title'
 
-    # 現在のページ状態に応じた関数を呼び出し
     if st.session_state.page == 'title':
         show_title()
     elif st.session_state.page == 'mode_select':
