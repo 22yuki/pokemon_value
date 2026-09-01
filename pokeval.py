@@ -100,7 +100,7 @@ def show_mode_select():
     # ボタン1つ分以上の大きな空白をあける
     st.markdown("<div style='margin-top: 4rem;'></div>", unsafe_allow_html=True)
     
-    if st.button("タイトルに戻る", use_container_width=True):
+    if st.button("タイトルに戻る", use_container_width=True, key="back_to_title_mode"):
         st.session_state.page = 'title'
         st.rerun()
 
@@ -159,7 +159,7 @@ def show_quiz():
             st.session_state.selected = st.session_state.selected_temp
             st.session_state.answered = True
             
-            # 正誤判定 (キー名が「ポケモン名」に変わったことに対応)
+            # 正誤判定
             if st.session_state.selected == p['ポケモン名']:
                 st.session_state.is_correct = True
                 st.session_state.score += 1
@@ -196,6 +196,12 @@ def show_quiz():
                     set_new_question()
                     st.rerun()
 
+    # --- クイズ画面での「タイトルに戻る」ボタン（常に1行開けて最下部に表示） ---
+    st.markdown("<div style='margin-top: 1.5rem;'></div>", unsafe_allow_html=True)
+    if st.button("タイトルに戻る", use_container_width=True, key="back_to_title_quiz"):
+        st.session_state.page = 'title'
+        st.rerun()
+
 
 def show_result():
     """画面4: リザルト画面"""
@@ -220,7 +226,7 @@ def show_result():
         
     st.markdown("<div style='margin-top: 0.5rem;'></div>", unsafe_allow_html=True)
         
-    if st.button("タイトルに戻る", use_container_width=True):
+    if st.button("タイトルに戻る", use_container_width=True, key="back_to_title_result"):
         st.session_state.page = 'title'
         st.rerun()
 
